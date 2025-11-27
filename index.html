@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Desafio Lógico: Ícaro vs Ian</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #121212;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
+            text-align: center;
+        }
+        .container {
+            width: 100%;
+            max-width: 600px;
+            background-color: #1e1e1e;
+            padding: 20px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.5);
+            border: 2px solid #333;
+        }
+        h1 { color: #00d4ff; font-size: 1.5rem; margin-bottom: 10px; }
+        h2 { font-size: 1.2rem; color: #bbb; }
+        .timer-bar {
+            width: 100%;
+            height: 10px;
+            background-color: #333;
+            border-radius: 5px;
+            margin: 15px 0;
+            overflow: hidden;
+        }
+        .timer-fill {
+            height: 100%;
+            background-color: #00d4ff;
+            width: 100%;
+            transition: width 1s linear;
+        }
+        .question-box { font-size: 1.1rem; margin: 20px 0; font-weight: bold; }
+        .options { display: grid; gap: 10px; }
+        button {
+            padding: 15px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.1s;
+            font-weight: bold;
+        }
+        button:active { transform: scale(0.98); }
+        .btn-option { background-color: #2d2d2d; color: #fff; border: 1px solid #444; }
+        .btn-option:hover { background-color: #3d3d3d; }
+        .btn-start { background-color: #00d4ff; color: #000; width: 100%; font-size: 1.2rem; }
+        
+        .feedback {
+            margin-top: 15px;
+            padding: 15px;
+            border-radius: 8px;
+            display: none;
+        }
+        .correct { background-color: rgba(0, 255, 0, 0.2); border: 1px solid #00ff00; }
+        .incorrect { background-color: rgba(255, 0, 0, 0.2); border: 1px solid #ff0000; }
+        
+        .result-screen { display: none; }
+        .stats-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            font-size: 0.9rem;
+        }
+        .stats-table th, .stats-table td { padding: 8px; border-bottom: 1px solid #444; text-align: left; }
+        .score-display { font-size: 2rem; color: #00d4ff; margin: 20px 0; }
+        
+        input {
+            padding: 10px;
+            border-radius: 5px;
+            border: 1px solid #444;
+            background: #2d2d2d;
+            color: white;
+            font-size: 1rem;
+            margin-bottom: 20px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container" id="start-screen">
+    <h1>🚀 Top 10 Lógica</h1>
+    <p>Olá! Digite seu nome para começar.</p>
+    <input type="text" id="player-name" placeholder="Ícaro ou Ian?">
+    <p>Você terá 30 segundos por pergunta.</p>
+    <button class="btn-start" onclick="startGame()">COMEÇAR JOGO</button>
+</div>
+
+<div class="container" id="game-screen" style="display:none;">
+    <div style="display:flex; justify-content:space-between;">
+        <span id="q-counter">Questão 1/10</span>
+        <span id="timer-text">30s</span>
+    </div>
+    <div class="timer-bar"><div class="timer-fill" id="timer-fill"></div></div>
+    
+    <div class="question-box" id="question-text">Carregando...</div>
+    
+    <div class="options" id="options-container"></div>
+    
+    <div class="feedback" id="feedback-box"></div>
+    <button id="next-btn" class="btn-start" style="display:none; margin-top:15px;" onclick="nextQuestion()">Próxima</button>
+</div>
+
+<div class="container result-screen" id="result-screen">
+    <h1>Fim de Jogo!</h1>
+    <h2>Performance de <span id="final-name"></span></h2>
+    <div class="score-display" id="final-score">0/10</div>
+    <p>Confira seus tempos:</p>
+    <table class="stats-table">
+        <thead>
+            <tr>
+                <th>#</th>
+                <th>Status</th>
+                <th>Tempo</th>
+            </tr>
+        </thead>
+        <tbody id="stats-body"></tbody>
+    </table>
+    <br>
+    <button class="btn-start" onclick="location.reload()">Jogar Novamente</button>
+</div>
+
+<script>
+    // Lista atualizada com 10 perguntas (removidas as solicitadas)
+    const questions = [
+        { q: "Qual é o próximo número da sequência: 1, 1, 2, 3, 5, 8, ...?", options: ["10", "11", "13", "12"], correct: 2, explanation: "Sequência de Fibonacci: soma-se os dois anteriores. 5 + 8 = 13." },
+        { q: "A mãe de Maria tem 4 filhas: Lalá, Lelé, Lili e...", options: ["Lolo", "Lulu", "Maria", "Marta"], correct: 2, explanation: "O enunciado diz 'A mãe de Maria'. Logo, Maria é a quarta filha." },
+        { q: "Quantos meses têm 28 dias?", options: ["1", "12", "6", "Nenhum"], correct: 1, explanation: "Todos os 12 meses têm pelo menos 28 dias." },
+        { q: "Você está dirigindo um ônibus com 43 pessoas. Param e descem 7, sobem 5. Na próxima parada descem 8 e sobem 4. Qual a cor dos olhos do motorista?", options: ["Azul", "Castanho", "A sua cor", "Verde"], correct: 2, explanation: "A primeira frase diz: 'Você está dirigindo um ônibus'. Logo, são os seus olhos." },
+        { q: "O que é mais pesado: 1kg de algodão ou 1kg de chumbo?", options: ["Chumbo", "Algodão", "São iguais", "Depende do volume"], correct: 2, explanation: "Ambos pesam exatamente 1kg." },
+        { q: "Qual número completa a lógica? 8 + 8 = 4 (Relógio: 8h + 8h = 16h = 4h). Quanto é 10 + 10?", options: ["20", "8", "6", "10"], correct: 1, explanation: "No relógio, 10h + 10h = 20h. 20h no relógio analógico aponta para o 8." },
+        { q: "Se eu tenho 3 maçãs e você me tira 2, quantas você tem?", options: ["1", "2", "3", "0"], correct: 1, explanation: "Você 'tirou' 2 maçãs e ficou com elas. Logo, você tem 2." },
+        { q: "Qual palavra está escrita incorretamente em todos os dicionários?", options: ["Paralelepípedo", "Inconstitucional", "Incorretamente", "Errado"], correct: 2, explanation: "A palavra 'Incorretamente' é a única escrita como 'Incorretamente'." },
+        { q: "Um trem elétrico viaja para o Norte a 100km/h. O vento sopra para o Oeste. Para onde vai a fumaça?", options: ["Sul", "Leste", "Noroeste", "Não há fumaça"], correct: 3, explanation: "Trens elétricos não soltam fumaça!" },
+        { q: "Complete: 2, 10, 12, 16, 17, 18, 19...", options: ["20", "22", "200", "21"], correct: 2, explanation: "Todos os números da sequência começam com a letra D (Dois, Dez, Doze...). O próximo é Duzentos." }
+    ];
+
+    let currentQIndex = 0;
+    let score = 0;
+    let timeLeft = 30;
+    let timerInterval;
+    let userStats = [];
+    let playerName = "";
+    let startTime = 0;
+
+    function startGame() {
+        playerName = document.getElementById("player-name").value || "Jogador";
+        document.getElementById("start-screen").style.display = "none";
+        document.getElementById("game-screen").style.display = "block";
+        document.getElementById("final-name").innerText = playerName;
+        loadQuestion();
+    }
+
+    function loadQuestion() {
+        const q = questions[currentQIndex];
+        document.getElementById("q-counter").innerText = `Questão ${currentQIndex + 1}/${questions.length}`;
+        document.getElementById("question-text").innerText = q.q;
+        
+        const optionsDiv = document.getElementById("options-container");
+        optionsDiv.innerHTML = "";
+        
+        q.options.forEach((opt, index) => {
+            const btn = document.createElement("button");
+            btn.className = "btn-option";
+            btn.innerText = opt;
+            btn.onclick = () => checkAnswer(index);
+            optionsDiv.appendChild(btn);
+        });
+
+        document.getElementById("feedback-box").style.display = "none";
+        document.getElementById("next-btn").style.display = "none";
+        
+        timeLeft = 30;
+        document.getElementById("timer-text").innerText = "30s";
+        document.getElementById("timer-fill").style.width = "100%";
+        
+        startTime = Date.now();
+        startTimer();
+    }
+
+    function startTimer() {
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            document.getElementById("timer-text").innerText = timeLeft + "s";
+            document.getElementById("timer-fill").style.width = (timeLeft / 30 * 100) + "%";
+            
+            if(timeLeft <= 0) {
+                clearInterval(timerInterval);
+                timeOut();
+            }
+        }, 1000);
+    }
+
+    function checkAnswer(selectedIndex) {
+        clearInterval(timerInterval);
+        const q = questions[currentQIndex];
+        const feedback = document.getElementById("feedback-box");
+        const timeTaken = 30 - timeLeft; // Simplificado
+
+        const btns = document.querySelectorAll(".btn-option");
+        btns.forEach(b => b.disabled = true);
+
+        if(selectedIndex === q.correct) {
+            score++;
+            feedback.className = "feedback correct";
+            feedback.innerHTML = `<strong>Correto!</strong> ${q.explanation}`;
+            userStats.push({ status: "✅ Acertou", time: timeTaken + "s" });
+        } else {
+            feedback.className = "feedback incorrect";
+            feedback.innerHTML = `<strong>Ops!</strong> A resposta certa era: ${q.options[q.correct]}.<br>${q.explanation}`;
+            userStats.push({ status: "❌ Errou", time: timeTaken + "s" });
+        }
+        
+        feedback.style.display = "block";
+        document.getElementById("next-btn").style.display = "block";
+    }
+
+    function timeOut() {
+        const q = questions[currentQIndex];
+        const feedback = document.getElementById("feedback-box");
+        const btns = document.querySelectorAll(".btn-option");
+        btns.forEach(b => b.disabled = true);
+        
+        feedback.className = "feedback incorrect";
+        feedback.innerHTML = `<strong>Tempo Esgotado!</strong> A resposta era: ${q.options[q.correct]}.<br>${q.explanation}`;
+        userStats.push({ status: "⌛ Tempo", time: "30s" });
+        
+        feedback.style.display = "block";
+        document.getElementById("next-btn").style.display = "block";
+    }
+
+    function nextQuestion() {
+        currentQIndex++;
+        if(currentQIndex < questions.length) {
+            loadQuestion();
+        } else {
+            showResult();
+        }
+    }
+
+    function showResult() {
+        document.getElementById("game-screen").style.display = "none";
+        document.getElementById("result-screen").style.display = "block";
+        document.getElementById("final-score").innerText = `${score} / ${questions.length}`;
+        
+        const tbody = document.getElementById("stats-body");
+        tbody.innerHTML = "";
+        userStats.forEach((stat, index) => {
+            const tr = document.createElement("tr");
+            tr.innerHTML = `<td>${index + 1}</td><td>${stat.status}</td><td>${stat.time}</td>`;
+            tbody.appendChild(tr);
+        });
+    }
+</script>
+
+</body>
+</html>
